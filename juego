@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gran Premio 3D">
+<meta name="theme-color" content="#101216">
+<title>Gran Premio en Vivo 3D</title>
+<style>
+:root{--bg:#f1efe9;--ink:#1d1f24;--panel:#ffffff;--line:#d9d5ca;--accent:#e8412f;--muted:#5a606c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--ink:#f2f0ea;--panel:#1c1f25;--line:#343841;--muted:#9aa3b2}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:8px}
+#stage{position:relative;width:100%;aspect-ratio:9/14;border-radius:14px;overflow:hidden;background:#9fd3ff;touch-action:none;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+#stage canvas{display:block;width:100%;height:100%}
+
+#hud{position:absolute;top:8px;left:8px;background:rgba(11,14,21,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:6px 8px;color:#fff;font-size:11.5px;line-height:17px;min-width:142px;z-index:2}
+#hud div{display:flex;gap:5px;align-items:center;white-space:nowrap;padding:1px 3px;border-radius:5px}
+#hud div.fl{background:rgba(168,85,247,.25);box-shadow:inset 2px 0 0 #c084fc}
+#hud i{width:9px;height:9px;border-radius:50%;flex:none}
+#hud b{width:13px;font-variant-numeric:tabular-nums}
+#hud u{color:#ffd23a;text-decoration:none;font-weight:700;font-size:10px}
+#hud .fl-tag{color:#e9d5ff;font-weight:800;font-size:9.5px;margin-left:auto}
+
+#info{position:absolute;top:8px;right:8px;text-align:right;color:#fff;font-weight:700;font-size:13px;background:rgba(11,14,21,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:6px 10px;text-shadow:0 1px 2px #000;z-index:2;font-variant-numeric:tabular-nums}
+#info .sub{font-size:9.5px;font-weight:700;opacity:.88;margin-top:2px}
+#info .wx-rain{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:999px;font-size:9.5px;background:rgba(56,189,248,.25);color:#7dd3fc;border:1px solid rgba(56,189,248,.45)}
+#info .sc-badge{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:999px;font-size:9.5px;background:rgba(250,204,21,.25);color:#fde047;border:1px solid rgba(250,204,21,.5)}
+
+#tv-overlay{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
+body.tv-mode #tv-overlay{display:block}
+#tv-net{position:absolute;bottom:54px;left:8px;display:flex;align-items:center;gap:6px;background:rgba(12,15,24,.84);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 8px;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em}
+#tv-net .live-dot{width:7px;height:7px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444}
+#tv-lower{position:absolute;bottom:54px;right:8px;max-width:190px;background:linear-gradient(90deg,rgba(232,65,47,.92),rgba(15,23,42,.92));border-radius:8px;padding:4px 8px;color:#fff;font-size:10px;font-weight:700;text-align:right}
+
+#tv-stat{position:absolute;top:94px;right:8px;max-width:176px;background:rgba(12,16,26,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-left:3.5px solid #ffd23a;border-radius:10px;padding:7px 9px;color:#fff;z-index:2;opacity:0;transform:translateX(12px);transition:opacity .3s,transform .3s;pointer-events:none}
+#tv-stat.on{opacity:1;transform:translateX(0)}
+#tv-stat .k{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#ffd23a}
+#tv-stat .t{font-size:10.5px;font-weight:800;margin-top:1px}
+#tv-stat .v{font-size:12px;font-weight:900;color:#6ee7b7;margin-top:2px}
+#tv-stat .s{font-size:9px;color:#cbd5e1;margin-top:1px}
+
+#big{position:absolute;inset:0;display:grid;place-items:center;font-size:88px;font-weight:900;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.75);pointer-events:none;font-style:italic;z-index:3}
+#toast{position:absolute;left:0;right:0;bottom:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
+#toast span{display:inline-block;background:var(--accent);color:#fff;font-weight:800;padding:8px 14px;border-radius:8px;font-size:14px;transform:skewX(-6deg);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.72);color:#fff;text-align:center;padding:16px;z-index:4}
+#banner h2{font-size:36px;margin:0 0 6px;font-style:italic}
+#banner p{margin:5px 0;font-size:20px;font-weight:700}
+#banner.low{align-items:flex-end;background:linear-gradient(transparent 48%,rgba(8,10,14,.86))}
+
+.row{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+button{flex:1 1 28%;font:inherit;font-size:13.5px;font-weight:700;padding:11px 10px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer;touch-action:manipulation}
+button.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+summary{font-weight:700;padding:5px 0;cursor:pointer}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.opts label{flex:1 1 45%;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+select{font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cfg{display:flex;align-items:center;gap:8px;margin:6px 0}
+.cfg input{flex:1;font:inherit;padding:8px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.dot{width:24px;height:24px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;flex:none}
+.team-tag{font-size:10.5px;color:var(--muted);width:68px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+p.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+body.live details{display:none}
+</style>
+</head>
+<body>
+<main>
+<div id="stage" role="region" aria-label="Gran Premio en Vivo 3D">
+  <div id="hud" aria-live="polite"></div>
+  <div id="info"></div>
+  <div id="tv-overlay">
+    <div id="tv-net"><span class="live-dot"></span>GPX SPORT HD · EN VIVO</div>
+    <div id="tv-lower">TELEMETRÍA OFICIAL</div>
+  </div>
+  <div id="tv-stat" aria-live="polite"></div>
+  <div id="big"></div>
+  <div id="toast"><span id="tt"></span></div>
+  <div id="banner"><div><h2>¡Podio!</h2><div id="pod"></div></div></div>
+</div>
+
+<div class="row">
+  <button class="
